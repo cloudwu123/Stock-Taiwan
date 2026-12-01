@@ -7,112 +7,373 @@
   <title>台股籌碼與營收儀表板</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
  
-  <style>
-    * { box-sizing: border-box; }
- 
-    body {
-      margin: 0;
-      background: #0b1220;
-      color: #e8eef9;
-      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
-    }
- 
-    main {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 24px;
-    }
- 
-    h1 { font-size: 24px; margin: 0 0 8px; }
-    h2 { font-size: 18px; margin: 0 0 14px; }
- 
-    .muted {
-      color: #9aa9bf;
-      font-size: 13px;
-    }
- 
-    .toolbar, .panel, .stock-card {
-      background: #121c2e;
-      border: 1px solid #23314a;
-      border-radius: 14px;
-      padding: 16px;
-    }
- 
-    .toolbar {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin: 18px 0;
-    }
- 
-    input {
-      background: #0b1220;
-      color: #e8eef9;
-      border: 1px solid #33445f;
-      border-radius: 8px;
-      padding: 10px;
-    }
- 
-    #token { width: min(360px, 100%); }
- 
-    button {
-      background: #55d6a2;
-      color: #062318;
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
- 
-    button:disabled { opacity: .55; cursor: wait; }
- 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 14px;
-      margin: 14px 0 24px;
-    }
- 
-    .chart-box {
-      height: 260px;
-      position: relative;
-    }
- 
-    .stock-inputs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-      gap: 8px;
-      margin: 12px 0;
-    }
- 
-    .stock-inputs input { width: 100%; }
-    .stock-card { margin: 12px 0; }
- 
-    .stock-charts {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 12px;
-    }
- 
-    .error {
-      color: #ff9b9b;
-      font-size: 13px;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-    }
- 
-    .status {
-      min-height: 20px;
-      overflow-wrap: anywhere;
-    }
- 
-    @media (max-width: 600px) {
-      main { padding: 14px; }
-      .chart-box { height: 230px; }
-    }
-  </style>
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #080f1d;
+  --surface: #111c2e;
+  --surface2: #17243a;
+  --border: #263752;
+  --text: #edf3ff;
+  --muted: #91a2bc;
+  --green: #55d6a2;
+  --blue: #7aa7ff;
+  --orange: #ffb86b;
+  --red: #ff7373;
+  --purple: #c084fc;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top, #142746 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Noto Sans TC",
+    sans-serif;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 1500px;
+  margin: auto;
+  padding: 26px;
+}
+
+/* 標題 */
+
+h1 {
+  font-size: 29px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  margin: 0 0 10px;
+  background: linear-gradient(90deg, #ffffff, #7aa7ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+h1::before {
+  content: "● ";
+  color: var(--green);
+  -webkit-text-fill-color: var(--green);
+  font-size: 17px;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 750;
+  margin: 0 0 14px;
+  color: #e5edff;
+  letter-spacing: .3px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* 工具列 */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0;
+  padding: 18px;
+  background: linear-gradient(135deg, #17263e, #101b2d);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.18);
+}
+
+.toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #c6d4eb;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* 輸入欄位 */
+
+input {
+  background: #091323;
+  color: var(--text);
+  border: 1px solid #344966;
+  border-radius: 9px;
+  padding: 11px 13px;
+  outline: none;
+  transition: .2s;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(85,214,162,.12);
+}
+
+#token {
+  width: min(360px, 100%);
+}
+
+/* 按鈕 */
+
+button {
+  background: linear-gradient(135deg, #55d6a2, #36b989);
+  color: #062318;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 23px;
+  font-weight: 850;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(85,214,162,.18);
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(85,214,162,.28);
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+/* 圖表排列 */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  margin: 18px 0 26px;
+}
+
+/* 圖表卡片 */
+
+.panel,
+.stock-card {
+  background: linear-gradient(145deg, #15233a, #101a2b);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 19px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.17);
+  transition: border-color .2s, transform .2s;
+  min-width: 0;
+}
+
+.panel:hover,
+.stock-card:hover {
+  border-color: #456184;
+}
+
+.panel h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  border-radius: 5px;
+  background: var(--green);
+}
+
+.chart-box {
+  height: 285px;
+  position: relative;
+  margin-top: 12px;
+}
+
+/* 自選股區域 */
+
+.stock-inputs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.stock-inputs input {
+  width: 100%;
+  min-width: 0;
+  background: #091323;
+  text-align: center;
+}
+
+.stock-card {
+  margin: 18px 0;
+  padding: 21px;
+}
+
+.stock-card h2 {
+  font-size: 21px;
+  color: var(--green);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 13px;
+  margin-bottom: 18px;
+}
+
+.stock-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.stock-charts > div {
+  min-width: 0;
+  padding: 14px;
+  background: rgba(5, 13, 26, .35);
+  border: 1px solid rgba(65, 87, 119, .35);
+  border-radius: 12px;
+}
+
+.stock-charts .chart-box {
+  height: 245px;
+}
+
+.stock-charts .muted {
+  font-size: 12px;
+  font-weight: 650;
+  color: #b7c7df;
+}
+
+/* 狀態訊息 */
+
+.status {
+  min-height: 20px;
+  overflow-wrap: anywhere;
+  color: var(--green);
+  font-weight: 650;
+}
+
+.error {
+  color: var(--red);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: rgba(255, 115, 115, .08);
+  border-radius: 8px;
+}
+
+/* 捲軸 */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #091323;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #344966;
+  border-radius: 10px;
+}
+
+/* 平板 */
+
+@media (max-width: 900px) {
+  main {
+    padding: 18px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stock-inputs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 手機 */
+
+@media (max-width: 600px) {
+  main {
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  h2 {
+    font-size: 15px;
+  }
+
+  .toolbar {
+    padding: 13px;
+    gap: 10px;
+    border-radius: 12px;
+  }
+
+  .toolbar label {
+    width: 100%;
+  }
+
+  #token {
+    width: 100%;
+  }
+
+  button {
+    width: 100%;
+    padding: 13px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    margin: 14px 0 20px;
+  }
+
+  .panel {
+    padding: 15px;
+    border-radius: 13px;
+  }
+
+  .chart-box {
+    height: 245px;
+  }
+
+  .stock-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stock-card {
+    padding: 14px;
+  }
+
+  .stock-charts {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stock-charts .chart-box {
+    height: 240px;
+  }
+
+  .stock-card h2 {
+    font-size: 19px;
+  }
+}
+</style>
 </head>
  
 <body>
